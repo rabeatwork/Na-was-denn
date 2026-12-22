@@ -111,7 +111,7 @@ function render(){
 }
 function renderWelcome(){
   app.innerHTML=`<section class="hero">
-    <div><p class="eyebrow">Das Knobelspiel</p><h1>Rätsel–<br>abend<span class="brand-dot">.</span></h1>
+    <div><p class="eyebrow">Das Knobelspiel</p><h1>Na,<br>was denn?<span class="brand-dot">?</span></h1>
     <p>Vier Knobelrunden. Ein letztes Geheimnis. Wie viele Hinweise brauchst du?</p>
     ${actionButton("Spiel starten "+arrow(),"start","primary large")}
     <div class="hero-rounds"><span>Verbindungen</span><span>Vierter Begriff</span><span>Die Wand</span><span>Konsonantenchaos</span></div></div>
