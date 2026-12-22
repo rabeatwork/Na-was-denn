@@ -16,19 +16,24 @@ Keine Installation, keine Bibliothek, kein Server und keine externen Bildquellen
 
 ## Bilder und Antworten austauschen
 
-Im Ordner `assets/` liegen jeweils vier PNG-Platzhalter für die beiden Bilderrätsel:
+Im Ordner `assets/` liegen jeweils vier jpeg-Platzhalter für die beiden Bilderrätsel:
 
 | Dateien | Runde |
 | --- | --- |
-| `verbindung-1.png` bis `verbindung-4.png` | Was verbindet die 4 Begriffe? (Mops) |
-| `folge-1.png` bis `folge-4.png` | Wie lautet der vierte Begriff? (Dackel) |
+| `verbindung-1.jpeg` bis `verbindung-4.jpeg` | Was verbindet die 4 Begriffe? (Mops) |
+| `folge-1.jpeg` bis `folge-4.jpeg` | Wie lautet der vierte Begriff? (Dackel) |
 
-Ersetze diese PNG-Dateien durch deine Bilder (gleiche Dateinamen). Wenn du lieber JPEG oder WebP verwendest, ändere die Dateipfade unter `images` in `raetsel.js`. Die Bilder werden vollständig angezeigt, ohne auf ein Quadrat zugeschnitten zu werden.
 
 **Wichtig:** Trage vor dem Spiel in `raetsel.js` bei den beiden Bilderrätseln die gewünschte Auflösung unter `answer` und ggf. `explanation` ein.
 Die übrigen Fragen, Lösungen, Hundereihenfolge, Kosten und Tipps findest du ebenfalls in dieser Datei.
 
-Die Hundeporträts sind in einem gemeinsamen Bild `assets/hunde.png` gespeichert und werden über CSS als einzelne Kacheln angezeigt. Die abgebildeten Hunde sind KI-generierte Platzhalter.
+Die Hundeporträts sind in einem gemeinsamen Bild `assets/hunde.jpeg` gespeichert und werden über CSS als einzelne Kacheln angezeigt. Die abgebildeten Hunde sind KI-generierte Platzhalter.
+
+### Bildnachweise
+
+- Die Bilder für `assets/folge-2.jpeg` bis `assets/folge-4.jpeg` sowie `assets/verbindung-1.jpeg`, `assets/verbindung-2.jpeg` und `assets/verbindung-4.jpeg` wurden mit ChatGPT (OpenAI) erstellt.
+- `assets/folge-1.jpeg`: „2022-04-20 Eisbären Berlin gegen Adler Mannheim (Deutsche Eishockey-Liga 2021-22, Playoff-Halbfinale) by Sandro Halank–124.jpg“, Sandro Halank, Wikimedia Commons, lizenziert unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); [Quelldatei](https://commons.wikimedia.org/wiki/File:2022-04-20_Eisb%C3%A4ren_Berlin_gegen_Adler_Mannheim_%28Deutsche_Eishockey-Liga_2021-22,_Playoff-Halbfinale%29_by_Sandro_Halank%E2%80%93124.jpg). Im Projekt verwendete Fassung: jpeg, 768 × 851 Pixel.
+- `assets/verbindung-3.jpeg`: „2022-03-29 Eisbären Berlin gegen Augsburger Panther (Deutsche Eishockey-Liga 2021-22) by Sandro Halank–092.jpg“, Sandro Halank, Wikimedia Commons, lizenziert unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); [Quelldatei](https://commons.wikimedia.org/wiki/File:2022-03-29_Eisb%C3%A4ren_Berlin_gegen_Augsburger_Panther_%28Deutsche_Eishockey-Liga_2021-22%29_by_Sandro_Halank%E2%80%93092.jpg). Im Projekt verwendete Fassung: jpeg, 822 × 768 Pixel.
 
 ## GitHub Pages
 
