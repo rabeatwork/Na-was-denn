@@ -108,7 +108,7 @@ function renderWelcome(){
     <p>Vier Rätselrunden. Ein letztes Geheimnis. Wie viele Hinweise brauchst du?</p>
     ${actionButton("Spiel starten "+arrow(),"start","primary large")}
     <div class="hero-rounds"><span>Verbindungen</span><span>Vierter Begriff</span><span>Die Wand</span><span>Konsonantenchaos</span></div></div>
-    <div class="hero-photo"><img src="assets/hunde.png" alt="Sechs Hundeporträts im Vintage-Stil"></div>
+    <div class="hero-photo"><img src="assets/hunde.jpeg" alt="Sechs Hundeporträts im Vintage-Stil"></div>
   </section>`;
 }
 function dogPhoto(i,extra=""){

@@ -64,7 +64,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #a56d
 .dog-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
 .dog-card{display:flex;flex-direction:column;padding:10px 10px 0;text-align:left;background:var(--paper-light);border:1px solid var(--line);border-radius:3px;box-shadow:0 6px 15px #644b2d10;transition:transform .23s, box-shadow .23s, border-color .2s;position:relative;min-width:0}
 .dog-card:not(:disabled):hover{transform:translateY(-7px) rotate(-.45deg);border-color:#a59781;box-shadow:var(--shadow)}
-.dog-photo{background-image:url("assets/hunde.png");background-size:300% 200%;background-repeat:no-repeat;aspect-ratio:1/1;display:block;border-radius:1px;background-color:#cfc2af}
+.dog-photo{background-image:url("assets/hunde.jpeg");background-size:300% 200%;background-repeat:no-repeat;aspect-ratio:1/1;display:block;border-radius:1px;background-color:#cfc2af}
 .dog-caption{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:76px;padding:12px 4px 14px}
 .dog-caption strong{font-family:var(--serif);font-size:clamp(17px,1.55vw,24px);font-weight:500;line-height:1.12;letter-spacing:-.04em;overflow-wrap:anywhere}
 .dog-caption .arrow{color:var(--ochre)}

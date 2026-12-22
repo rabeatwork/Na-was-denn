@@ -17,14 +17,14 @@ const GAME = {
     { clues:["Insel","Freitag","Schiffbruch","Einsamkeit"], answer:"Robinson Crusoe", explanation:"Die Begriffe beschreiben das Brettspiel... oder auch den Roman von Daniel Defoe." },
     { clues:["Gabel","Spieß","Mühle","Fesselung"], answer:"Taktische Schachmotive", explanation:"Vier taktische Motive beim Schach." },
     { clues:["Brücken","Parks","Schnellstraßen","Schwimmbäder"], answer:"Robert Moses", explanation:"Bereiche, in denen Robert Moses New York nachhaltig geprägt hat – The Power Broker von Robert A. Caro." },
-    { images:["assets/verbindung-1.png","assets/verbindung-2.png","assets/verbindung-3.png","assets/verbindung-4.png"],
+    { images:["assets/verbindung-1.jpeg","assets/verbindung-2.jpeg","assets/verbindung-3.jpeg","assets/verbindung-4.jpeg"],
       answer:"Die Zahl 24", explanation:"Klassische Kinofilme laufen mit 24 Bildern pro Sekunde, eine Erdumdrehung dauert ungefähr 24 Stunden, T.j. Trevelyan trägt die 24 und ein Adventskalender hat 24 Türchen." }
   ],
   fourth: [
     { clues:["Kiwi","Star","Strauß"], fourth:"Drossel", answer:"Vogelnamen mit einer zweiten Bedeutung", explanation:"Mögliche Lösung: Die Drossel ist auch ein technisches Bauteil. Andere richtig begründete Lösungen sind möglich z.B. die Ente)." },
     { clues:["Wien","Bratislava","Budapest"], fourth:"Belgrad", answer:"Hauptstädte an der Donau", explanation:"In Fließrichtung der Donau: Wien, Bratislava, Budapest und Belgrad." },
     { clues:["Isar","Neckar","Weser"], fourth:"Rhein", answer:"Flüsse an DEL-Standorten", explanation:"Isar – München; Neckar – Mannheim; Weser – Bremerhaven; Rhein – Köln. Weitere passende Flüsse sind möglich." },
-    { images:["assets/folge-1.png","assets/folge-2.png","assets/folge-3.png","assets/folge-4.png"],
+    { images:["assets/folge-1.jpeg","assets/folge-2.jpeg","assets/folge-3.jpeg","assets/folge-4.jpeg"],
       answer:"Sternbilder", explanation:"Großer Wagen (Einkaufswagen), Adler (Adler Mannheim), Leier (Musikinstrument). Mögliche Lösung: Kassiopeia (Schildkröte aus Momo)." },
     { clues:["Cäsar I","Gustav VIII","Gustav I"], fourth:"Cäsar VIII", answer:"Zielfelder des Königs bei einer Rochade", explanation:"Cäsar und Gustav stehen für die Linien c und g; I und VIII für die erste und achte Reihe. Damit ergeben sich c1, g8, g1 und c8." }
   ],
