@@ -50,7 +50,7 @@ const initialMask = makeMask();
 function newState(){
   return {
     version:1,page:"welcome",mode:"connection",
-    done:{connection:[],fourth:[]}, active:0, revealed:1, locked:false, solution:false,
+    done:{connection:[],fourth:[]}, active:0, revealed:1, locked:false, solution:false, consonantWordIndex:0,
     wallOrder:shuffle(GAME.wall.flatMap((group,g)=>group.words.map((word,w)=>({id:g+"-"+w,group:g,word})))),
     wallSelected:[],wallFound:[],wallDeadline:0,wallStopped:false,wallRemaining:GAME.wallSeconds,wallRevealed:false,
     points:null, purchasedPositions:[],frequencyLetters:[], purchasedHints:0, guesses:{}, sentenceSolved:false, objectSolved:false
@@ -61,6 +61,13 @@ function loadState(){
     const old = JSON.parse(localStorage.getItem(STORE));
     if(old && old.version===1 && ["welcome","board","question","wallIntro","wall","score","finale"].includes(old.page)){
       if(old.wallSelected?.length>3)old.wallSelected=[];
+      // Migrate saved games from the previous group-based consonants round.
+      if(!Number.isInteger(old.consonantWordIndex)||old.consonantWordIndex<0){
+        old.consonantWordIndex=0;
+        if(old.page==="question"&&old.mode==="consonants"){
+          old.locked=false;old.solution=false;old.revealed=1;
+        }
+      }
       return old;
     }
   }catch(err){}
@@ -104,8 +111,8 @@ function render(){
 }
 function renderWelcome(){
   app.innerHTML=`<section class="hero">
-    <div><p class="eyebrow">Das Rätselspiel</p><h1>Rätsel–<br>abend<span class="brand-dot">.</span></h1>
-    <p>Vier Rätselrunden. Ein letztes Geheimnis. Wie viele Hinweise brauchst du?</p>
+    <div><p class="eyebrow">Das Knobelspiel</p><h1>Rätsel–<br>abend<span class="brand-dot">.</span></h1>
+    <p>Vier Knobelrunden. Ein letztes Geheimnis. Wie viele Hinweise brauchst du?</p>
     ${actionButton("Spiel starten "+arrow(),"start","primary large")}
     <div class="hero-rounds"><span>Verbindungen</span><span>Vierter Begriff</span><span>Die Wand</span><span>Konsonantenchaos</span></div></div>
     <div class="hero-photo"><img src="assets/hunde.jpeg" alt="Sechs Hundeporträts im Vintage-Stil"></div>
@@ -138,15 +145,16 @@ function currentQuestion(){return GAME[state.mode][state.active]}
 function visibleLimit(){return state.mode==="fourth"?3:4}
 function consonantWord(word){return word.replace(/[aeiouäöüéèêáàâíìóòúù]/giu,"").toLocaleUpperCase("de-DE")}
 function renderQuestion(){
-  const m=state.mode, q=currentQuestion(), isFourth=m==="fourth", isConsonants=m==="consonants";
+  if(state.mode==="consonants"){renderConsonantQuestion();return}
+  const m=state.mode, q=currentQuestion(), isFourth=m==="fourth";
   const imageQuestion=!!q.images, points=GAME.points[m][state.revealed-1];
-  const done=isConsonants?state.active:state.done[m].length;
+  const done=state.done[m].length;
   const total=GAME[m].length;
   const max=visibleLimit();
   const shown=state.solution?4:state.revealed;
-  app.innerHTML=section(TITLES[m],isConsonants?"Errate die Verbindung zwischen den Begriffen ohne Vokale.":"",progress(done,total,true),isConsonants?"Runde 4":m==="connection"?"Runde 1":"Runde 2")+
+  app.innerHTML=section(TITLES[m],"",progress(done,total,true),m==="connection"?"Runde 1":"Runde 2")+
   `<div class="question-top">
-    <div class="dog-identity">${isConsonants?`<span>Rätsel ${state.active+1} von ${total}</span>`:dogPhoto(state.active)+`<span>${escapeHTML(GAME.dogs[state.active].name)}</span>`}</div>
+    <div class="dog-identity">${dogPhoto(state.active)}<span>${escapeHTML(GAME.dogs[state.active].name)}</span></div>
     <div class="points-tag"><b>${points}</b> ${points===1?"Punkt":"Punkte"} ${state.locked?"beim Einloggen":"möglich"}</div>
   </div>
   <div class="clue-grid" aria-label="Hinweise">
@@ -157,8 +165,7 @@ function renderQuestion(){
         const special=isMissing?'fourth-answer':'';
         if(imageQuestion) return `<div class="clue image open ${special}"><img src="${escapeHTML(q.images[i])}" alt="${isMissing?"Vierter Begriff":"Hinweis "+(i+1)}"></div>`;
         const word=isMissing?q.fourth:q.clues[i];
-        const shownWord=isConsonants&&!state.solution?consonantWord(word):word;
-        return `<div class="clue open ${special} ${isConsonants&&!state.solution?'consonant':''}"><span class="clue-word">${escapeHTML(shownWord)}</span>${isMissing?'<span class="clue-small">Vierter Begriff</span>':""}</div>`;
+        return `<div class="clue open ${special}"><span class="clue-word">${escapeHTML(word)}</span>${isMissing?'<span class="clue-small">Vierter Begriff</span>':""}</div>`;
       }
       if(isMissing)return `<div class="clue missing unavailable ${imageQuestion?'image':''}"><span class="placeholder">?</span><span class="clue-small">Vierter Begriff</span></div>`;
       return `<button type="button" class="clue hidden ${imageQuestion?'image':''}" data-action="clue" aria-label="Nächsten Hinweis aufdecken" ${state.locked?'disabled':''}><span class="placeholder">· · ·</span></button>`;
@@ -167,7 +174,7 @@ function renderQuestion(){
   if(state.solution) {
     app.innerHTML+=`<div class="answer-panel"><p class="eyebrow">Auflösung</p><h2>${escapeHTML(q.answer)}</h2><p>${escapeHTML(q.explanation||"")}</p></div>
     <div class="question-actions"><span class="help">Die beim Einloggen möglichen Punkte kannst du manuell notieren.</span>
-    ${actionButton((isConsonants?(state.active===total-1?"Zum Finale":"Nächstes Rätsel"):"Zur Motivwahl")+" "+arrow(),"finish-question")}</div>`;
+    ${actionButton("Zur Motivwahl "+arrow(),"finish-question")}</div>`;
   } else if(state.locked) {
     app.innerHTML+=`<div class="locked-panel"><div><strong>Antwort eingeloggt.</strong><p>Die Hinweise sind gesperrt. Die Lösung wird erst mit dem nächsten Klick sichtbar.</p></div>${actionButton("Auflösung zeigen","solution","primary")}</div>`;
   } else {
@@ -177,18 +184,13 @@ function renderQuestion(){
   }
 }
 function nextClue(){
-  if(state.page!=="question"||state.locked||state.revealed>=visibleLimit())return;
+  if(state.page!=="question"||state.mode==="consonants"||state.locked||state.revealed>=visibleLimit())return;
   state.revealed++;save();render();
 }
 function finishQuestion(){
-  if(!state.solution)return;
-  if(state.mode==="consonants"){
-    if(state.active+1>=GAME.consonants.length){go("score","finale");return}
-    state.active++;state.revealed=1;state.locked=false;state.solution=false;go("question");
-  } else {
-    if(!state.done[state.mode].includes(state.active))state.done[state.mode].push(state.active);
-    state.locked=false;state.solution=false;go("board");
-  }
+  if(!state.solution||state.mode==="consonants")return;
+  if(!state.done[state.mode].includes(state.active))state.done[state.mode].push(state.active);
+  state.locked=false;state.solution=false;go("board");
 }
 function nextMode(){
   if(state.page!=="board"||state.done[state.mode].length!==GAME[state.mode].length)return;
@@ -263,8 +265,61 @@ function wallTick(){
   if(fill)fill.style.width=100*seconds/GAME.wallSeconds+"%";
 }
 setInterval(wallTick,200);
+// ------- Konsonantenchaos: category visible throughout, one word at a time -------
 function startConsonants(){
-  state.active=0;state.revealed=1;state.locked=false;state.solution=false;go("question","consonants");
+  state.active=0;state.consonantWordIndex=0;state.revealed=1;state.locked=false;state.solution=false;
+  go("question","consonants");
+}
+function renderConsonantQuestion(){
+  const q=GAME.consonants[state.active];
+  const total=GAME.consonants.length;
+  const wordIndex=Math.min(state.consonantWordIndex,q.clues.length-1);
+  const word=q.clues[wordIndex];
+  const lastWord=wordIndex===q.clues.length-1;
+  const lastCategory=state.active===total-1;
+  const masked=consonantWord(word);
+  // Optional "category" field can override the existing answer as the category heading.
+  const category=q.category||q.answer;
+  const label=lastWord?(lastCategory?"Zum Finale":"Nächste Kategorie"):"Nächstes Wort";
+  app.innerHTML=section(TITLES.consonants,"Ergänze die fehlenden Vokale.","","Runde 4")+
+    `<section class="consonant-round" style="max-width:860px;margin-inline:auto">
+      <div class="section-header" style="align-items:center;margin-bottom:20px">
+        <div>
+          <p class="eyebrow" style="margin-bottom:7px">Kategorie ${state.active+1} von ${total}</p>
+          <h2>${escapeHTML(category)}</h2>
+          ${q.explanation?`<p class="lede" style="font-size:15px;margin-top:8px">${escapeHTML(q.explanation)}</p>`:""}
+        </div>
+        <div class="round-progress" aria-label="Wort ${wordIndex+1} von ${q.clues.length}">
+          ${q.clues.map((_,i)=>`<span class="progress-dot ${i<wordIndex||(i===wordIndex&&state.solution)?'done':i===wordIndex?'active':''}"></span>`).join("")}
+          <span>Wort ${wordIndex+1} / ${q.clues.length}</span>
+        </div>
+      </div>
+      <div class="clue open ${state.solution?'fourth-answer':'consonant'}" style="min-height:clamp(170px,24vw,280px)">
+        ${state.solution?`<p class="eyebrow" style="color:var(--olive-dark);margin-bottom:12px">Auflösung</p>`:""}
+        <span class="clue-word" style="font-size:clamp(25px,5vw,62px)">${escapeHTML(state.solution?word:masked)}</span>
+        ${state.solution?`<span class="clue-small">${escapeHTML(masked)}</span>`:""}
+      </div>
+      <div class="question-actions" style="justify-content:flex-end">
+        ${state.solution?actionButton(label+" "+arrow(),"consonant-next"):actionButton("Auflösung zeigen","consonant-solution")}
+      </div>
+    </section>`;
+}
+function showConsonantSolution(){
+  if(state.page!=="question"||state.mode!=="consonants"||state.solution)return;
+  state.solution=true;save();render();
+}
+function nextConsonant(){
+  if(state.page!=="question"||state.mode!=="consonants"||!state.solution)return;
+  const q=GAME.consonants[state.active];
+  if(state.consonantWordIndex+1<q.clues.length){
+    state.consonantWordIndex++;
+  }else if(state.active+1<GAME.consonants.length){
+    state.active++;state.consonantWordIndex=0;
+  }else{
+    go("score","finale");return;
+  }
+  state.solution=false;state.locked=false;state.revealed=1;
+  save();render();
 }
 // ------- Finale -------
 function renderScore(){
@@ -300,27 +355,31 @@ function buyButton(kind,title,sub,available){
 function renderFinale(){
   const frequencies=frequencyOptions();
   const hidden=hiddenIndices();
-  app.innerHTML=section(TITLES.finale,"Löse den geheimen Satz. Mit deinen Punkten kannst du dir gezielt Hilfe kaufen.","","Das letzte Rätsel")+
+  app.innerHTML=section(TITLES.finale,state.sentenceSolved?"Welcher Gegenstand ist mit diesem Satz gemeint? Nutze deine übrigen Punkte für Tipps.":"Entschlüssle zuerst den geheimen Satz. Hebe bei Bedarf Punkte für Tipps zum Gegenstand auf.","",state.sentenceSolved?"Phase 2 · Gegenstand erraten":"Phase 1 · Satz entschlüsseln")+
   `<div class="finale-layout">
     <div class="sentence-card">
       <div class="puzzle-sentence">${sentenceMarkup()}</div>
       <p class="final-question">${escapeHTML(GAME.finale.question)}</p>
       ${state.objectSolved?`<div class="answer-panel"><p class="eyebrow">Die Lösung</p><h2>${escapeHTML(GAME.finale.answer)}</h2></div>`:""}
-      ${state.frequencyLetters.length?`<div class="purchases"><h3>Gekaufte Buchstaben</h3><div class="frequency-list">${state.frequencyLetters.map(ch=>`<span class="freq"><b>${escapeHTML(displayLetter(ch))}</b> × ${hiddenCount(ch)}</span>`).join("")}</div><p class="notice">Anzahl der noch verdeckten Vorkommen im Satz (eingetippte Vermutungen zählen noch als verdeckt).</p></div>`:""}
-      ${state.purchasedHints?`<div class="purchases"><h3>Deine Tipps</h3><ol class="hint-list">${GAME.finale.hints.slice(0,state.purchasedHints).map(h=>`<li>${escapeHTML(h)}</li>`).join("")}</ol></div>`:""}
-      ${!state.sentenceSolved?'<p class="notice">Die Lücken kannst du auch selbst ausfüllen. Deine Vermutungen erscheinen in Braun; gekaufte Buchstaben in Grün.</p>':''}
+      ${!state.sentenceSolved&&state.frequencyLetters.length?`<div class="purchases"><h3>Gekaufte Buchstaben</h3><div class="frequency-list">${state.frequencyLetters.map(ch=>`<span class="freq"><b>${escapeHTML(displayLetter(ch))}</b> × ${hiddenCount(ch)}</span>`).join("")}</div><p class="notice">Anzahl der noch verdeckten Vorkommen im Satz (eingetippte Vermutungen zählen noch als verdeckt).</p></div>`:""}
+      ${state.sentenceSolved&&state.purchasedHints?`<div class="purchases"><h3>Deine Tipps</h3><ol class="hint-list">${GAME.finale.hints.slice(0,state.purchasedHints).map(h=>`<li>${escapeHTML(h)}</li>`).join("")}</ol></div>`:""}
+      ${!state.sentenceSolved?'<p class="notice">Du kannst die Lücken selbst ausfüllen oder den Satz mündlich lösen und anschließend bestätigen. Deine Vermutungen erscheinen in Braun; gekaufte Buchstaben in Grün.</p>':''}
       <div class="finale-controls">
-      ${!state.sentenceSolved?actionButton("Satz überprüfen","check-sentence","secondary")+actionButton("Satz auflösen","reveal-sentence","secondary"):""}
+      ${!state.sentenceSolved?actionButton("Eingabe überprüfen","check-sentence","secondary")+actionButton("Satz bestätigen","reveal-sentence","primary"):""}
       ${state.sentenceSolved&&!state.objectSolved?actionButton("Wer bin ich? – Lösung zeigen","reveal-object","primary"):""}
       </div>
       <p id="final-message" class="notice" role="status"></p>
     </div>
     <aside class="final-shop">
-      <p class="eyebrow">Hinweise kaufen</p><div class="balance"><b>${state.points}</b><span>verfügbare Punkte</span></div>
-      ${buyButton("frequency","Buchstabe mit Anzahl","Ein noch unbekannter Buchstabe und seine Häufigkeit in den Lücken.",!state.sentenceSolved&&frequencies.length>0)}
-      ${buyButton("position","Buchstabe mit Position","Ein fehlender Buchstabe wird an seiner Stelle ergänzt.",!state.sentenceSolved&&hidden.length>0)}
-      ${buyButton("hint","Tipp","Ein Hinweis auf die gesuchte Antwort.",!state.objectSolved&&state.purchasedHints<GAME.finale.hints.length)}
-      <p class="notice">${state.purchasedHints} von ${GAME.finale.hints.length} Tipps gekauft.</p>
+      <p class="eyebrow">${state.sentenceSolved?"Tipps zum Gegenstand":"Buchstaben kaufen"}</p><div class="balance"><b>${state.points}</b><span>verfügbare Punkte</span></div>
+      ${!state.sentenceSolved?`
+        ${buyButton("frequency","Buchstabe mit Anzahl","Ein noch unbekannter Buchstabe und seine Häufigkeit in den Lücken.",frequencies.length>0)}
+        ${buyButton("position","Buchstabe mit Position","Ein fehlender Buchstabe wird an seiner Stelle ergänzt.",hidden.length>0)}
+        ${buyButton("hint","Tipp zum Gegenstand","Erst nach Bestätigung des Satzes verfügbar.",false)}
+      `:`
+        ${buyButton("hint","Tipp zum Gegenstand","Ein Hinweis auf die gesuchte Antwort.",!state.objectSolved&&state.purchasedHints<GAME.finale.hints.length)}
+        <p class="notice">${state.purchasedHints} von ${GAME.finale.hints.length} Tipps gekauft.</p>
+      `}
     </aside>
   </div>`;
 }
@@ -340,7 +399,7 @@ function buy(kind){
     const index=positions[Math.floor(Math.random()*positions.length)];
     state.purchasedPositions.push(index);delete state.guesses[index];
   }else if(kind==="hint"){
-    if(state.purchasedHints>=GAME.finale.hints.length||state.objectSolved)return;
+    if(!state.sentenceSolved||state.purchasedHints>=GAME.finale.hints.length||state.objectSolved)return;
     state.purchasedHints++;
   }else return;
   state.points-=price;save();render();
@@ -348,7 +407,7 @@ function buy(kind){
 function checkSentence(){
   const hidden=hiddenIndices();
   const all=hidden.every(i=>normalLetter(state.guesses[i]||"")===normalLetter(letters[i]));
-  if(all){state.sentenceSolved=true;save();render();document.getElementById("final-message").textContent="Richtig! Jetzt fehlt nur noch die Antwort auf die Frage."}
+  if(all){state.sentenceSolved=true;save();render();document.getElementById("final-message").textContent="Richtig! Der Satz ist gelöst. Jetzt kannst du Tipps zum Gegenstand kaufen."}
   else {let message=document.getElementById("final-message");if(message)message.textContent="Noch nicht ganz richtig – prüfe die fehlenden oder eingetragenen Buchstaben."}
 }
 function confirmAction(title,message,callback){
@@ -382,9 +441,11 @@ app.addEventListener("click",e=>{
     case "wall-tile":pickWall(button.dataset.id);break;
     case "wall-solution":if(state.wallStopped){state.wallRevealed=true;save();render()}break;
     case "next-consonants":startConsonants();break;
+    case "consonant-solution":showConsonantSolution();break;
+    case "consonant-next":nextConsonant();break;
     case "buy":buy(button.dataset.kind);break;
     case "check-sentence":checkSentence();break;
-    case "reveal-sentence":confirmAction("Satz auflösen?","Alle fehlenden Buchstaben werden sichtbar. Das Gegenstands-Rätsel bleibt noch offen.",()=>{state.sentenceSolved=true;save();render()});break;
+    case "reveal-sentence":confirmAction("Satz gelöst?","Bestätige die richtige Lösung des Satzes. Alle fehlenden Buchstaben werden angezeigt, und die Tipps zum Gegenstand werden freigeschaltet. Deine verbleibenden Punkte bleiben erhalten.",()=>{state.sentenceSolved=true;save();render()});break;
     case "reveal-object":confirmAction("Letzte Lösung zeigen?","Jetzt wird das gesuchte Geschenk enthüllt.",()=>{state.objectSolved=true;save();render()});break;
   }
 });
@@ -404,7 +465,7 @@ app.addEventListener("input",e=>{
 });
 document.addEventListener("keydown",e=>{
   const interactive=e.target.closest("button,input,textarea,select,a");
-  if(e.key==="ArrowRight"&&!interactive&&state.page==="question"&&!state.locked){e.preventDefault();nextClue();}
+  if(e.key==="ArrowRight"&&!interactive&&state.page==="question"&&state.mode!=="consonants"&&!state.locked){e.preventDefault();nextClue();}
 });
 render();
 wallTick();

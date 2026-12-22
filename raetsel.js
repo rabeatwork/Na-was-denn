@@ -4,7 +4,7 @@
  * Alternativ können die Pfade unten auf andere Dateiformate geändert werden.
  */
 const GAME = {
-  title: "Rätselabend",
+  title: "Na, was denn?",
   dogs: [
     { name:"Australian Shepherd", position:"0% 0%" },
     { name:"Golden Retriever", position:"50% 0%" },
@@ -18,10 +18,10 @@ const GAME = {
     { clues:["Gabel","Spieß","Mühle","Fesselung"], answer:"Taktische Schachmotive", explanation:"Vier taktische Motive beim Schach." },
     { clues:["Brücken","Parks","Schnellstraßen","Schwimmbäder"], answer:"Robert Moses", explanation:"Bereiche, in denen Robert Moses New York nachhaltig geprägt hat – The Power Broker von Robert A. Caro." },
     { images:["assets/verbindung-1.jpeg","assets/verbindung-2.jpeg","assets/verbindung-3.jpeg","assets/verbindung-4.jpeg"],
-      answer:"Die Zahl 24", explanation:"Klassische Kinofilme laufen mit 24 Bildern pro Sekunde, eine Erdumdrehung dauert ungefähr 24 Stunden, T.j. Trevelyan trägt die 24 und ein Adventskalender hat 24 Türchen." }
+      answer:"Die Zahl 24", explanation:"Klassische Kinofilme laufen mit 24 Bildern pro Sekunde, eine Erdumdrehung dauert ungefähr 24 Stunden, T.J. Trevelyan trägt die 24 und ein Adventskalender hat 24 Türchen." }
   ],
   fourth: [
-    { clues:["Kiwi","Star","Strauß"], fourth:"Drossel", answer:"Vogelnamen mit einer zweiten Bedeutung", explanation:"Mögliche Lösung: Die Drossel ist auch ein technisches Bauteil. Andere richtig begründete Lösungen sind möglich z.B. die Ente)." },
+    { clues:["Kiwi","Star","Strauß"], fourth:"Drossel", answer:"Vogelnamen mit einer zweiten Bedeutung", explanation:"Mögliche Lösung: Die Drossel ist auch ein technisches Bauteil. Andere richtig begründete Lösungen sind möglich(z.B. die Ente)." },
     { clues:["Wien","Bratislava","Budapest"], fourth:"Belgrad", answer:"Hauptstädte an der Donau", explanation:"In Fließrichtung der Donau: Wien, Bratislava, Budapest und Belgrad." },
     { clues:["Isar","Neckar","Weser"], fourth:"Rhein", answer:"Flüsse an DEL-Standorten", explanation:"Isar – München; Neckar – Mannheim; Weser – Bremerhaven; Rhein – Köln. Weitere passende Flüsse sind möglich." },
     { images:["assets/folge-1.jpeg","assets/folge-2.jpeg","assets/folge-3.jpeg","assets/folge-4.jpeg"],

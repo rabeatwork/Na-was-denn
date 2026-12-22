@@ -1,6 +1,6 @@
-# Rätselabend
+# Na, was denn?
 
-Ein vollständig statisches, deutschsprachiges Rätselspiel für GitHub Pages.
+Ein vollständig statisches, deutschsprachiges Knobelspiel für GitHub Pages.
 Keine Installation, keine Bibliothek, kein Server und keine externen Bildquellen nötig.
 
 ## Spielen
