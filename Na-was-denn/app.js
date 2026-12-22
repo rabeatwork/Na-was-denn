@@ -1,0 +1,410 @@
+"use strict";
+
+const app = document.querySelector("#app");
+const nav = document.querySelector("#step-nav");
+const footer = document.querySelector("#footer-status");
+const STORE = "raetselabend-v1";
+const MODES = ["connection","fourth","wall","consonants","finale"];
+const TITLES = {
+  connection:"Was verbindet die 4 Begriffe?",
+  fourth:"Wie lautet der vierte Begriff?",
+  wall:"Die Wand",
+  consonants:"Konsonantenchaos",
+  finale:"Das Finale"
+};
+const NAV_LABELS = ["Verbindungen","Vierter Begriff","Wand","Konsonantenchaos","Finale"];
+const letters = Array.from(GAME.finale.sentence);
+const isLetter = s => /\p{L}/u.test(s);
+const normalLetter = s => s.toLocaleLowerCase("de-DE");
+const displayLetter = s => s === "ß" ? "ß" : s.toLocaleUpperCase("de-DE");
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function shuffle(items) {
+  const values = [...items];
+  for(let i=values.length-1;i>0;i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [values[i],values[j]] = [values[j],values[i]];
+  }
+  return values;
+}
+function makeMask() {
+  const provided = Array.from(GAME.finale.mask || "");
+  if(provided.length === letters.length && provided.every((ch,i)=>ch==="_" ? isLetter(letters[i]) : ch===letters[i])) {
+    return letters.map((ch,i)=>!isLetter(ch)||provided[i]!=="_");
+  }
+  // Fallback for an edited sentence: deterministically keep approximately half
+  // of each word visible, including at least one letter of every word.
+  const mask = letters.map(ch=>!isLetter(ch));
+  let i=0;
+  while(i<letters.length) {
+    if(!isLetter(letters[i])){i++;continue}
+    const start=i;
+    while(i<letters.length&&isLetter(letters[i]))i++;
+    const indices = Array.from({length:i-start},(_,j)=>start+j);
+    indices.sort((a,b)=>((a*97+53)%137)-((b*97+53)%137));
+    indices.slice(0,Math.ceil(indices.length*.47)).forEach(j=>mask[j]=true);
+  }
+  return mask;
+}
+const initialMask = makeMask();
+function newState(){
+  return {
+    version:1,page:"welcome",mode:"connection",
+    done:{connection:[],fourth:[]}, active:0, revealed:1, locked:false, solution:false,
+    wallOrder:shuffle(GAME.wall.flatMap((group,g)=>group.words.map((word,w)=>({id:g+"-"+w,group:g,word})))),
+    wallSelected:[],wallFound:[],wallDeadline:0,wallStopped:false,wallRemaining:GAME.wallSeconds,wallRevealed:false,
+    points:null, purchasedPositions:[],frequencyLetters:[], purchasedHints:0, guesses:{}, sentenceSolved:false, objectSolved:false
+  };
+}
+function loadState(){
+  try{
+    const old = JSON.parse(localStorage.getItem(STORE));
+    if(old && old.version===1 && ["welcome","board","question","wallIntro","wall","score","finale"].includes(old.page)){
+      if(old.wallSelected?.length>3)old.wallSelected=[];
+      return old;
+    }
+  }catch(err){}
+  return newState();
+}
+let state=loadState();
+let wallShaking=false;
+let flashTimer=null;
+function save(){
+  try{localStorage.setItem(STORE,JSON.stringify(state))}catch(err){}
+}
+function go(page,mode=state.mode){
+  state.page=page;state.mode=mode;save();render();
+  window.scrollTo({top:0,behavior:"instant"});
+}
+function actionButton(label,action,style="primary",extra="",disabled=false){
+  return `<button type="button" class="button ${style}" data-action="${action}" ${disabled?"disabled":""} ${extra}>${label}</button>`;
+}
+function arrow(){return '<span class="arrow" aria-hidden="true">→</span>'}
+function progress(done,total,active=false){
+  return `<div class="round-progress" aria-label="${done} von ${total} abgeschlossen">${Array.from({length:total},(_,i)=>`<span class="progress-dot ${i<done?'done':i===done&&active?'active':''}"></span>`).join("")}<span>${done} / ${total}</span></div>`;
+}
+function section(title,sub="",right="",eyebrow=""){
+  return `<div class="section-header"><div>${eyebrow?`<p class="eyebrow">${escapeHTML(eyebrow)}</p>`:""}<h1>${escapeHTML(title)}</h1>${sub?`<p class="lede">${escapeHTML(sub)}</p>`:""}</div>${right}</div>`;
+}
+function renderNav(){
+  const current=state.page==="welcome"?-1:MODES.indexOf(state.mode);
+  nav.innerHTML=NAV_LABELS.map((label,i)=>`<span class="step ${i===current?'current':i<current?'done':''}" ${i===current?'aria-current="step"':''}>${escapeHTML(label)}</span>`).join("");
+  document.querySelector("#restart").hidden=state.page==="welcome";
+  footer.textContent=state.page==="welcome"?"":"Spielstand wird lokal gespeichert.";
+}
+function render(){
+  renderNav();
+  if(state.page==="welcome")renderWelcome();
+  else if(state.page==="board")renderBoard();
+  else if(state.page==="question")renderQuestion();
+  else if(state.page==="wallIntro")renderWall(true);
+  else if(state.page==="wall")renderWall(false);
+  else if(state.page==="score")renderScore();
+  else if(state.page==="finale")renderFinale();
+}
+function renderWelcome(){
+  app.innerHTML=`<section class="hero">
+    <div><p class="eyebrow">Das Rätselspiel</p><h1>Rätsel–<br>abend<span class="brand-dot">.</span></h1>
+    <p>Vier Rätselrunden. Ein letztes Geheimnis. Wie viele Hinweise brauchst du?</p>
+    ${actionButton("Spiel starten "+arrow(),"start","primary large")}
+    <div class="hero-rounds"><span>Verbindungen</span><span>Vierter Begriff</span><span>Die Wand</span><span>Konsonantenchaos</span></div></div>
+    <div class="hero-photo"><img src="assets/hunde.png" alt="Sechs Hundeporträts im Vintage-Stil"></div>
+  </section>`;
+}
+function dogPhoto(i,extra=""){
+  const dog=GAME.dogs[i];
+  return `<span class="dog-photo ${extra}" style="background-position:${escapeHTML(dog.position)}" aria-hidden="true"></span>`;
+}
+function renderBoard(){
+  const {mode}=state;
+  const done=state.done[mode];
+  const total=GAME[mode].length;
+  const allDone=done.length===total;
+  app.innerHTML=section(TITLES[mode],allDone?"Alle Motive sind gespielt.":"Wähle ein Motiv, um ein Rätsel zu öffnen.",progress(done.length,total),mode==="connection"?"Runde 1":"Runde 2")+
+  `<div class="dog-grid">
+    ${GAME.dogs.map((dog,i)=>`<button type="button" data-action="choose" data-index="${i}" class="dog-card ${done.includes(i)?'done':''}" ${done.includes(i)?'disabled':''} aria-label="${escapeHTML(dog.name)}${done.includes(i)?', gespielt':''}">
+      ${dogPhoto(i)}
+      <span class="dog-caption"><strong>${escapeHTML(dog.name)}</strong><span class="arrow" aria-hidden="true">${done.includes(i)?'✓':'→'}</span></span>
+    </button>`).join("")}
+  </div>
+  <div class="board-bottom"><p>${done.length} von ${total} Rätseln gespielt</p>${allDone?actionButton("Zur nächsten Runde "+arrow(),"next-mode"):""}</div>`;
+}
+function selectQuestion(idx){
+  if(state.done[state.mode]?.includes(idx))return;
+  Object.assign(state,{active:idx,revealed:1,locked:false,solution:false});
+  go("question");
+}
+function currentQuestion(){return GAME[state.mode][state.active]}
+function visibleLimit(){return state.mode==="fourth"?3:4}
+function consonantWord(word){return word.replace(/[aeiouäöüéèêáàâíìóòúù]/giu,"").toLocaleUpperCase("de-DE")}
+function renderQuestion(){
+  const m=state.mode, q=currentQuestion(), isFourth=m==="fourth", isConsonants=m==="consonants";
+  const imageQuestion=!!q.images, points=GAME.points[m][state.revealed-1];
+  const done=isConsonants?state.active:state.done[m].length;
+  const total=GAME[m].length;
+  const max=visibleLimit();
+  const shown=state.solution?4:state.revealed;
+  app.innerHTML=section(TITLES[m],isConsonants?"Errate die Verbindung zwischen den Begriffen ohne Vokale.":"",progress(done,total,true),isConsonants?"Runde 4":m==="connection"?"Runde 1":"Runde 2")+
+  `<div class="question-top">
+    <div class="dog-identity">${isConsonants?`<span>Rätsel ${state.active+1} von ${total}</span>`:dogPhoto(state.active)+`<span>${escapeHTML(GAME.dogs[state.active].name)}</span>`}</div>
+    <div class="points-tag"><b>${points}</b> ${points===1?"Punkt":"Punkte"} ${state.locked?"beim Einloggen":"möglich"}</div>
+  </div>
+  <div class="clue-grid" aria-label="Hinweise">
+    ${Array.from({length:4},(_,i)=>{
+      const isMissing=isFourth&&i===3;
+      const isOpen=i<shown&&(!isMissing||state.solution);
+      if(isOpen){
+        const special=isMissing?'fourth-answer':'';
+        if(imageQuestion) return `<div class="clue image open ${special}"><img src="${escapeHTML(q.images[i])}" alt="${isMissing?"Vierter Begriff":"Hinweis "+(i+1)}"></div>`;
+        const word=isMissing?q.fourth:q.clues[i];
+        const shownWord=isConsonants&&!state.solution?consonantWord(word):word;
+        return `<div class="clue open ${special} ${isConsonants&&!state.solution?'consonant':''}"><span class="clue-word">${escapeHTML(shownWord)}</span>${isMissing?'<span class="clue-small">Vierter Begriff</span>':""}</div>`;
+      }
+      if(isMissing)return `<div class="clue missing unavailable ${imageQuestion?'image':''}"><span class="placeholder">?</span><span class="clue-small">Vierter Begriff</span></div>`;
+      return `<button type="button" class="clue hidden ${imageQuestion?'image':''}" data-action="clue" aria-label="Nächsten Hinweis aufdecken" ${state.locked?'disabled':''}><span class="placeholder">· · ·</span></button>`;
+    }).join("")}
+  </div>`;
+  if(state.solution) {
+    app.innerHTML+=`<div class="answer-panel"><p class="eyebrow">Auflösung</p><h2>${escapeHTML(q.answer)}</h2><p>${escapeHTML(q.explanation||"")}</p></div>
+    <div class="question-actions"><span class="help">Die beim Einloggen möglichen Punkte kannst du manuell notieren.</span>
+    ${actionButton((isConsonants?(state.active===total-1?"Zum Finale":"Nächstes Rätsel"):"Zur Motivwahl")+" "+arrow(),"finish-question")}</div>`;
+  } else if(state.locked) {
+    app.innerHTML+=`<div class="locked-panel"><div><strong>Antwort eingeloggt.</strong><p>Die Hinweise sind gesperrt. Die Lösung wird erst mit dem nächsten Klick sichtbar.</p></div>${actionButton("Auflösung zeigen","solution","primary")}</div>`;
+  } else {
+    app.innerHTML+=`<div class="question-actions"><span class="help">${state.revealed<max?"Entdecke den nächsten Hinweis oder logge deine Antwort ein.":"Alle Hinweise sind aufgedeckt. Logge deine Antwort ein."}</span><div class="actions">
+      ${actionButton("Nächster Hinweis "+arrow(),"clue","secondary","",state.revealed>=max)}
+      ${actionButton("Antwort einloggen","lock","primary")}</div></div>`;
+  }
+}
+function nextClue(){
+  if(state.page!=="question"||state.locked||state.revealed>=visibleLimit())return;
+  state.revealed++;save();render();
+}
+function finishQuestion(){
+  if(!state.solution)return;
+  if(state.mode==="consonants"){
+    if(state.active+1>=GAME.consonants.length){go("score","finale");return}
+    state.active++;state.revealed=1;state.locked=false;state.solution=false;go("question");
+  } else {
+    if(!state.done[state.mode].includes(state.active))state.done[state.mode].push(state.active);
+    state.locked=false;state.solution=false;go("board");
+  }
+}
+function nextMode(){
+  if(state.page!=="board"||state.done[state.mode].length!==GAME[state.mode].length)return;
+  if(state.mode==="connection")go("board","fourth");
+  else go("wallIntro","wall");
+}
+// ------- Wall -------
+function secondsLeft(){
+  if(state.wallStopped)return state.wallRemaining;
+  if(!state.wallDeadline)return GAME.wallSeconds;
+  return Math.max(0,Math.ceil((state.wallDeadline-Date.now())/1000));
+}
+function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function beginWall(){
+  state.wallDeadline=Date.now()+GAME.wallSeconds*1000;
+  state.wallRemaining=GAME.wallSeconds;state.wallStopped=false;state.wallFound=[];state.wallSelected=[];state.wallRevealed=false;
+  go("wall","wall");
+}
+function renderWall(intro){
+  const found=state.wallFound.length, ended=state.wallStopped;
+  const time=intro?GAME.wallSeconds:secondsLeft();
+  const progressValue=100*time/GAME.wallSeconds;
+  const lines=state.wallOrder.map(x=>{
+    const groupFound=state.wallFound.includes(x.group);
+    const isColored=!intro&&(groupFound||state.wallRevealed);
+    const selected=!intro&&state.wallSelected.includes(x.id);
+    return `<button type="button" data-action="wall-tile" data-id="${x.id}" class="wall-tile ${intro?"blank":""} ${isColored?"group-"+x.group:""} ${selected?"selected":""} ${selected&&wallShaking?"shake":""}" ${intro||isColored||ended||wallShaking?'disabled':''} aria-pressed="${selected}">${intro?"":escapeHTML(x.word)}</button>`;
+  }).join("");
+  app.innerHTML=section(TITLES.wall,intro?"Finde vier Gruppen aus jeweils vier zusammengehörenden Begriffen. Die Uhr startet, sobald die Wand aufgedeckt wird.":"Wähle vier Begriffe aus, die zusammengehören.",progress(found,4),"Runde 3")+
+    `<div class="wall-layout"><div><div class="wall-grid">${lines}</div>
+    ${state.wallRevealed?`<div class="legend">${GAME.wall.map((g,i)=>`<div class="legend-item"><span class="legend-swatch group-${i}"></span><div><strong>${escapeHTML(g.title)}</strong><small>${escapeHTML(g.explanation||g.words.join(" · "))}</small></div></div>`).join("")}</div>`:""}
+    </div><aside class="wall-side">
+      <p class="eyebrow">Verbleibende Zeit</p><div id="timer" class="timer ${time<=30?"urgent":""}">${formatTime(time)}</div>
+      <div class="timer-track"><div id="timer-fill" class="timer-fill" style="width:${progressValue}%"></div></div>
+      <p class="wall-status">${intro?"Bereit?":ended?(found===4?"Alle vier Gruppen gefunden!":"Die Zeit ist abgelaufen."):state.wallSelected.length+"/4 ausgewählt · "+found+"/4 Gruppen gefunden"}</p>
+      ${intro?actionButton("Wand aufdecken","begin-wall"):state.wallRevealed?actionButton("Weiter "+arrow(),"next-consonants"):ended?actionButton("Auflösung zeigen","wall-solution"):''}
+    </aside></div>`;
+}
+function pickWall(id){
+  if(state.page!=="wall"||state.wallStopped||wallShaking)return;
+  if(secondsLeft()<=0){endWall();return}
+  const tile=state.wallOrder.find(t=>t.id===id);
+  if(!tile||state.wallFound.includes(tile.group))return;
+  const selection=state.wallSelected;
+  if(selection.includes(id)){state.wallSelected=selection.filter(x=>x!==id);save();render();return}
+  selection.push(id);
+  if(selection.length<4){save();render();return}
+  const picked=selection.map(id=>state.wallOrder.find(t=>t.id===id));
+  if(picked.every(t=>t.group===picked[0].group)){
+    state.wallFound.push(picked[0].group);state.wallSelected=[];
+    if(state.wallFound.length===GAME.wall.length){endWall();return}
+    save();render();
+  } else {
+    wallShaking=true;render();
+    clearTimeout(flashTimer);
+    flashTimer=setTimeout(()=>{
+      wallShaking=false;state.wallSelected=[];
+      if(state.page==="wall"){save();render()}
+    },440);
+  }
+}
+function endWall(){
+  state.wallRemaining=secondsLeft();state.wallStopped=true;state.wallSelected=[];
+  wallShaking=false;clearTimeout(flashTimer);save();render();
+}
+function wallTick(){
+  if(state.page!=="wall"||state.wallStopped)return;
+  const seconds=secondsLeft();
+  if(seconds<=0){endWall();return}
+  const timer=document.getElementById("timer"), fill=document.getElementById("timer-fill");
+  if(timer){timer.textContent=formatTime(seconds);timer.classList.toggle("urgent",seconds<=30)}
+  if(fill)fill.style.width=100*seconds/GAME.wallSeconds+"%";
+}
+setInterval(wallTick,200);
+function startConsonants(){
+  state.active=0;state.revealed=1;state.locked=false;state.solution=false;go("question","consonants");
+}
+// ------- Finale -------
+function renderScore(){
+  app.innerHTML=`<section class="score-layout"><p class="eyebrow">Alle vier Runden abgeschlossen</p><h1>Danke fürs Spielen!</h1>
+  <p>Jetzt wartet noch das letzte Geheimnis. Gib die erspielten Punkte ein: Sie werden im Finale zu deinem Guthaben für Hinweise.</p>
+  <form class="score-form" id="score-form"><label for="score-input">Siegpunkte</label><input id="score-input" type="number" inputmode="numeric" min="0" max="999" step="1" class="score-input" placeholder="0" required>
+  <button type="submit" class="button primary large">Zum Finale ${arrow()}</button></form></section>`;
+}
+function isShown(i){return initialMask[i]||state.purchasedPositions.includes(i)||state.sentenceSolved}
+function hiddenIndices(){return letters.map((c,i)=>i).filter(i=>isLetter(letters[i])&&!isShown(i))}
+function frequencyOptions(){
+  const counts={};
+  hiddenIndices().forEach(i=>{let ch=normalLetter(letters[i]);counts[ch]=(counts[ch]||0)+1;});
+  return Object.entries(counts).filter(([ch])=>!state.frequencyLetters.includes(ch)).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"de"));
+}
+function hiddenCount(letter){return hiddenIndices().filter(i=>normalLetter(letters[i])===letter).length}
+function sentenceMarkup(){
+  let result="",word="";
+  const flush=()=>{if(word){result+='<span class="word">'+word+'</span>';word=""}};
+  letters.forEach((c,i)=>{
+    if(/\s/u.test(c)){flush();return}
+    if(!isLetter(c)){word+=`<span class="punctuation">${escapeHTML(c)}</span>`;return}
+    const purchased=state.purchasedPositions.includes(i);
+    if(isShown(i)){word+=`<span class="letter ${purchased&&!state.sentenceSolved?'purchased':''}">${escapeHTML(c)}</span>`;return}
+    word+=`<input type="text" inputmode="text" maxlength="1" autocomplete="off" spellcheck="false" class="letter blank" data-guess="${i}" aria-label="Verdeckter Buchstabe ${i+1}" value="${escapeHTML(state.guesses[i]||"")}">`;
+  });
+  flush();return result;
+}
+function buyButton(kind,title,sub,available){
+  const price=GAME.finale.costs[kind];
+  return `<button type="button" class="buy" data-action="buy" data-kind="${kind}" ${!available||state.points<price?'disabled':''}><div><strong>${escapeHTML(title)}</strong><small>${escapeHTML(sub)}</small></div><span class="price">${price} P.</span></button>`;
+}
+function renderFinale(){
+  const frequencies=frequencyOptions();
+  const hidden=hiddenIndices();
+  app.innerHTML=section(TITLES.finale,"Löse den geheimen Satz. Mit deinen Punkten kannst du dir gezielt Hilfe kaufen.","","Das letzte Rätsel")+
+  `<div class="finale-layout">
+    <div class="sentence-card">
+      <div class="puzzle-sentence">${sentenceMarkup()}</div>
+      <p class="final-question">${escapeHTML(GAME.finale.question)}</p>
+      ${state.objectSolved?`<div class="answer-panel"><p class="eyebrow">Die Lösung</p><h2>${escapeHTML(GAME.finale.answer)}</h2></div>`:""}
+      ${state.frequencyLetters.length?`<div class="purchases"><h3>Gekaufte Buchstaben</h3><div class="frequency-list">${state.frequencyLetters.map(ch=>`<span class="freq"><b>${escapeHTML(displayLetter(ch))}</b> × ${hiddenCount(ch)}</span>`).join("")}</div><p class="notice">Anzahl der noch verdeckten Vorkommen im Satz (eingetippte Vermutungen zählen noch als verdeckt).</p></div>`:""}
+      ${state.purchasedHints?`<div class="purchases"><h3>Deine Tipps</h3><ol class="hint-list">${GAME.finale.hints.slice(0,state.purchasedHints).map(h=>`<li>${escapeHTML(h)}</li>`).join("")}</ol></div>`:""}
+      ${!state.sentenceSolved?'<p class="notice">Die Lücken kannst du auch selbst ausfüllen. Deine Vermutungen erscheinen in Braun; gekaufte Buchstaben in Grün.</p>':''}
+      <div class="finale-controls">
+      ${!state.sentenceSolved?actionButton("Satz überprüfen","check-sentence","secondary")+actionButton("Satz auflösen","reveal-sentence","secondary"):""}
+      ${state.sentenceSolved&&!state.objectSolved?actionButton("Wer bin ich? – Lösung zeigen","reveal-object","primary"):""}
+      </div>
+      <p id="final-message" class="notice" role="status"></p>
+    </div>
+    <aside class="final-shop">
+      <p class="eyebrow">Hinweise kaufen</p><div class="balance"><b>${state.points}</b><span>verfügbare Punkte</span></div>
+      ${buyButton("frequency","Buchstabe mit Anzahl","Ein noch unbekannter Buchstabe und seine Häufigkeit in den Lücken.",!state.sentenceSolved&&frequencies.length>0)}
+      ${buyButton("position","Buchstabe mit Position","Ein fehlender Buchstabe wird an seiner Stelle ergänzt.",!state.sentenceSolved&&hidden.length>0)}
+      ${buyButton("hint","Tipp","Ein Hinweis auf die gesuchte Antwort.",!state.objectSolved&&state.purchasedHints<GAME.finale.hints.length)}
+      <p class="notice">${state.purchasedHints} von ${GAME.finale.hints.length} Tipps gekauft.</p>
+    </aside>
+  </div>`;
+}
+function buy(kind){
+  if(state.page!=="finale")return;
+  const price=GAME.finale.costs[kind];
+  if(!price||state.points<price)return;
+  if(kind==="frequency"){
+    const option=frequencyOptions()[0];
+    if(!option||state.sentenceSolved)return;
+    state.frequencyLetters.push(option[0]);
+  }else if(kind==="position"){
+    const positions=hiddenIndices();
+    if(!positions.length||state.sentenceSolved)return;
+    // Spread revealed letters through different words instead of filling
+    // the leftmost word first.
+    const index=positions[Math.floor(Math.random()*positions.length)];
+    state.purchasedPositions.push(index);delete state.guesses[index];
+  }else if(kind==="hint"){
+    if(state.purchasedHints>=GAME.finale.hints.length||state.objectSolved)return;
+    state.purchasedHints++;
+  }else return;
+  state.points-=price;save();render();
+}
+function checkSentence(){
+  const hidden=hiddenIndices();
+  const all=hidden.every(i=>normalLetter(state.guesses[i]||"")===normalLetter(letters[i]));
+  if(all){state.sentenceSolved=true;save();render();document.getElementById("final-message").textContent="Richtig! Jetzt fehlt nur noch die Antwort auf die Frage."}
+  else {let message=document.getElementById("final-message");if(message)message.textContent="Noch nicht ganz richtig – prüfe die fehlenden oder eingetragenen Buchstaben."}
+}
+function confirmAction(title,message,callback){
+  const dialog=document.getElementById("confirm-dialog");
+  if(typeof dialog.showModal!=="function"){if(window.confirm(message))callback();return}
+  document.getElementById("confirm-title").textContent=title;
+  document.getElementById("confirm-message").textContent=message;
+  dialog.returnValue="cancel";
+  dialog.addEventListener("close",()=>{if(dialog.returnValue==="confirm")callback()},{once:true});
+  dialog.showModal();
+}
+function reset(){
+  confirmAction("Spiel neu starten?","Alle aufgedeckten Rätsel, der Punktestand und gekaufte Hinweise werden zurückgesetzt.",()=>{
+    clearTimeout(flashTimer);wallShaking=false;state=newState();go("welcome","connection");
+  });
+}
+document.getElementById("restart").addEventListener("click",reset);
+document.getElementById("home-link").addEventListener("click",e=>{e.preventDefault();if(state.page!=="welcome")reset()});
+app.addEventListener("click",e=>{
+  const button=e.target.closest("button[data-action]");
+  if(!button||button.disabled)return;
+  switch(button.dataset.action){
+    case "start":go("board","connection");break;
+    case "choose":selectQuestion(Number(button.dataset.index));break;
+    case "clue":nextClue();break;
+    case "lock":if(!state.locked){state.locked=true;save();render()}break;
+    case "solution":if(state.locked){state.solution=true;save();render()}break;
+    case "finish-question":finishQuestion();break;
+    case "next-mode":nextMode();break;
+    case "begin-wall":beginWall();break;
+    case "wall-tile":pickWall(button.dataset.id);break;
+    case "wall-solution":if(state.wallStopped){state.wallRevealed=true;save();render()}break;
+    case "next-consonants":startConsonants();break;
+    case "buy":buy(button.dataset.kind);break;
+    case "check-sentence":checkSentence();break;
+    case "reveal-sentence":confirmAction("Satz auflösen?","Alle fehlenden Buchstaben werden sichtbar. Das Gegenstands-Rätsel bleibt noch offen.",()=>{state.sentenceSolved=true;save();render()});break;
+    case "reveal-object":confirmAction("Letzte Lösung zeigen?","Jetzt wird das gesuchte Geschenk enthüllt.",()=>{state.objectSolved=true;save();render()});break;
+  }
+});
+app.addEventListener("submit",e=>{
+  if(e.target.id!=="score-form")return;
+  e.preventDefault();
+  const value=Number(document.getElementById("score-input").value);
+  if(!Number.isInteger(value)||value<0||value>999)return;
+  state.points=value;go("finale","finale");
+});
+app.addEventListener("input",e=>{
+  if(!e.target.matches("input[data-guess]"))return;
+  const input=e.target,i=Number(input.dataset.guess);
+  const c=Array.from(input.value).filter(isLetter).slice(-1)[0]||"";
+  input.value=c;state.guesses[i]=c;save();
+  if(c){const inputs=Array.from(app.querySelectorAll("input[data-guess]")),next=inputs[inputs.indexOf(input)+1];if(next)next.focus();}
+});
+document.addEventListener("keydown",e=>{
+  const interactive=e.target.closest("button,input,textarea,select,a");
+  if(e.key==="ArrowRight"&&!interactive&&state.page==="question"&&!state.locked){e.preventDefault();nextClue();}
+});
+render();
+wallTick();
