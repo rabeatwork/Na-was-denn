@@ -4,8 +4,9 @@ const app = document.querySelector("#app");
 const nav = document.querySelector("#step-nav");
 const footer = document.querySelector("#footer-status");
 const STORE = "raetselabend-v1";
-// Optional overrides in raetsel.js: GAME.points.wallPerGroup / consonantPerWord.
+// Optional overrides in raetsel.js: GAME.points.wallPerGroup / wallPerTheme / consonantPerWord.
 const WALL_GROUP_POINTS = GAME.points.wallPerGroup ?? 1;
+const WALL_THEME_POINTS = GAME.points.wallPerTheme ?? 1;
 const CONSONANT_WORD_POINTS = GAME.points.consonantPerWord ?? 1;
 const MODES = ["connection","fourth","wall","consonants","finale"];
 const TITLES = {
@@ -55,7 +56,7 @@ function newState(){
     version:1,page:"welcome",mode:"connection",
     done:{connection:[],fourth:[]}, active:0, revealed:1, locked:false, solution:false, consonantWordIndex:0,
     wallOrder:shuffle(GAME.wall.flatMap((group,g)=>group.words.map((word,w)=>({id:g+"-"+w,group:g,word})))),
-    wallSelected:[],wallFound:[],wallDeadline:0,wallStopped:false,wallRemaining:GAME.wallSeconds,wallRevealed:false,
+    wallSelected:[],wallFound:[],wallDeadline:0,wallStopped:false,wallRemaining:GAME.wallSeconds,wallRevealed:false,wallThemesRevealed:false,wallThemeCount:null,
     awards:{}, scoreMayBeIncomplete:false, points:null, purchasedPositions:[],frequencyLetters:[], purchasedHints:0, guesses:{}, sentenceSolved:false, objectSolved:false
   };
 }
@@ -78,6 +79,11 @@ function loadState(){
         old.scoreMayBeIncomplete=!!(old.done?.connection?.length||old.done?.fourth?.length||
           (old.mode==="consonants"&&(old.active>0||old.consonantWordIndex>0))||
           old.page==="score"||old.page==="finale");
+      }
+      // Old games did not have a separate wall-theme round.
+      if(old.wallThemeCount===undefined){
+        old.wallThemeCount=null;old.wallThemesRevealed=false;
+        if(old.mode==="consonants"||old.mode==="finale")old.scoreMayBeIncomplete=true;
       }
       return old;
     }
@@ -107,7 +113,7 @@ function gradeButtons(points){
 function totalEarned(){
   const judged=Object.values(state.awards).reduce((sum,points)=>sum+points,0);
   // Only previously found groups count; showing the wall solution does not award points.
-  return judged+new Set(state.wallFound).size*WALL_GROUP_POINTS;
+  return judged+new Set(state.wallFound).size*WALL_GROUP_POINTS+(state.wallThemeCount??0)*WALL_THEME_POINTS;
 }
 function gradeAnswer(correct){
   if(state.page!=="question"||!state.solution)return;
@@ -241,27 +247,61 @@ function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+Strin
 function beginWall(){
   state.wallDeadline=Date.now()+GAME.wallSeconds*1000;
   state.wallRemaining=GAME.wallSeconds;state.wallStopped=false;state.wallFound=[];state.wallSelected=[];state.wallRevealed=false;
+  state.wallThemesRevealed=false;state.wallThemeCount=null;
   go("wall","wall");
 }
 function renderWall(intro){
   const found=state.wallFound.length, ended=state.wallStopped;
+  const total=GAME.wall.length;
+  const showGroups=!intro&&state.wallRevealed;
+  const showThemes=showGroups&&state.wallThemesRevealed;
   const time=intro?GAME.wallSeconds:secondsLeft();
   const progressValue=100*time/GAME.wallSeconds;
-  const lines=state.wallOrder.map(x=>{
+  // After the timer, arrange all four revealed groups in separate colored rows.
+  // This includes groups the player did not find, without adding group points.
+  const order=showGroups?[...state.wallOrder].sort((a,b)=>a.group-b.group||a.id.localeCompare(b.id)):state.wallOrder;
+  const lines=order.map(x=>{
     const groupFound=state.wallFound.includes(x.group);
-    const isColored=!intro&&(groupFound||state.wallRevealed);
+    const isColored=!intro&&(groupFound||showGroups);
     const selected=!intro&&state.wallSelected.includes(x.id);
     return `<button type="button" data-action="wall-tile" data-id="${x.id}" class="wall-tile ${intro?"blank":""} ${isColored?"group-"+x.group:""} ${selected?"selected":""} ${selected&&wallShaking?"shake":""}" ${intro||isColored||ended||wallShaking?'disabled':''} aria-pressed="${selected}">${intro?"":escapeHTML(x.word)}</button>`;
   }).join("");
-  app.innerHTML=section(TITLES.wall,intro?"Finde vier Gruppen aus jeweils vier zusammengehörenden Begriffen. Die Uhr startet, sobald die Wand aufgedeckt wird.":"Wähle vier Begriffe aus, die zusammengehören.",progress(found,4),"Runde 3")+
+  const subtitle=intro?"Finde vier Gruppen aus jeweils vier zusammengehörenden Begriffen. Die Uhr startet, sobald die Wand aufgedeckt wird.":
+    showThemes?"Die Oberthemen sind aufgedeckt.":
+    showGroups?"Alle Gruppen sind jetzt sichtbar. Benenne ihre vier Oberthemen – auch die der Gruppen, die du nicht selbst gefunden hast.":
+    ended?"Deine gefundenen Gruppen stehen fest. Decke nun alle Gruppen auf, um die Oberthemen zu erraten.":
+    "Wähle vier Begriffe aus, die zusammengehören.";
+  const status=intro?"Bereit?":(showThemes||showGroups)?"":ended?(found===total?"Alle vier Gruppen gefunden!":"Die Zeit ist abgelaufen."):
+    state.wallSelected.length+"/4 ausgewählt · "+found+"/"+total+" Gruppen gefunden";
+  app.innerHTML=section(TITLES.wall,subtitle,progress(found,total),"Runde 3")+
     `<div class="wall-layout"><div><div class="wall-grid">${lines}</div>
-    ${state.wallRevealed?`<div class="legend">${GAME.wall.map((g,i)=>`<div class="legend-item"><span class="legend-swatch group-${i}"></span><div><strong>${escapeHTML(g.title)}</strong><small>${escapeHTML(g.explanation||g.words.join(" · "))}</small></div></div>`).join("")}</div>`:""}
+    ${showThemes?`<div class="legend">${GAME.wall.map((g,i)=>`<div class="legend-item"><span class="legend-swatch group-${i}"></span><div><strong>${escapeHTML(g.title)}</strong><small>${escapeHTML(g.explanation||g.words.join(" · "))}</small></div></div>`).join("")}</div>
+      <div class="question-actions">
+        <span class="help">Wie viele Oberthemen waren richtig? Je richtigem Thema: ${WALL_THEME_POINTS} ${WALL_THEME_POINTS===1?"Punkt":"Punkte"}.</span>
+        <div class="actions">${Array.from({length:total+1},(_,n)=>actionButton(n+" richtig","grade-wall-themes","secondary",'data-count="'+n+'"')).join("")}</div>
+      </div>`:""}
     </div><aside class="wall-side">
       <p class="eyebrow">Verbleibende Zeit</p><div id="timer" class="timer ${time<=30?"urgent":""}">${formatTime(time)}</div>
       <div class="timer-track"><div id="timer-fill" class="timer-fill" style="width:${progressValue}%"></div></div>
-      <p class="wall-status">${intro?"Bereit?":ended?(found===4?"Alle vier Gruppen gefunden!":"Die Zeit ist abgelaufen."):state.wallSelected.length+"/4 ausgewählt · "+found+"/4 Gruppen gefunden"}</p>
-      ${intro?actionButton("Wand aufdecken","begin-wall"):state.wallRevealed?actionButton("Weiter "+arrow(),"next-consonants"):ended?actionButton("Auflösung zeigen","wall-solution"):''}
+      ${status?`<p class="wall-status">${status}</p>`:""}
+      ${ended?`<p class="wall-status"><strong>${found*WALL_GROUP_POINTS} ${found*WALL_GROUP_POINTS===1?"Punkt":"Punkte"}</strong> für gefundene Gruppen</p>`:""}
+      ${intro?actionButton("Wand aufdecken","begin-wall"):showThemes?"":showGroups?actionButton("Oberthemen auflösen","wall-themes"):ended?actionButton("Alle Gruppen zeigen","wall-solution"):''}
     </aside></div>`;
+}
+function showWallGroups(){
+  if(state.page!=="wall"||!state.wallStopped||state.wallRevealed)return;
+  state.wallRevealed=true;save();render();
+}
+function showWallThemes(){
+  if(state.page!=="wall"||!state.wallStopped||!state.wallRevealed||state.wallThemesRevealed)return;
+  state.wallThemesRevealed=true;save();render();
+}
+function gradeWallThemes(count){
+  if(state.page!=="wall"||!state.wallStopped||!state.wallRevealed||!state.wallThemesRevealed||
+    state.wallThemeCount!==null||!Number.isInteger(count)||count<0||count>GAME.wall.length)return;
+  state.wallThemeCount=count;
+  // This transition also saves the group points and independently earned theme points.
+  startConsonants();
 }
 function pickWall(id){
   if(state.page!=="wall"||state.wallStopped||wallShaking)return;
@@ -474,8 +514,9 @@ app.addEventListener("click",e=>{
     case "next-mode":nextMode();break;
     case "begin-wall":beginWall();break;
     case "wall-tile":pickWall(button.dataset.id);break;
-    case "wall-solution":if(state.wallStopped){state.wallRevealed=true;save();render()}break;
-    case "next-consonants":startConsonants();break;
+    case "wall-solution":showWallGroups();break;
+    case "wall-themes":showWallThemes();break;
+    case "grade-wall-themes":gradeWallThemes(Number(button.dataset.count));break;
     case "consonant-solution":showConsonantSolution();break;
     case "buy":buy(button.dataset.kind);break;
     case "check-sentence":checkSentence();break;
