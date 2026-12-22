@@ -275,18 +275,18 @@ function renderWall(intro){
     state.wallSelected.length+"/4 ausgewählt · "+found+"/"+total+" Gruppen gefunden";
   app.innerHTML=section(TITLES.wall,subtitle,progress(found,total),"Runde 3")+
     `<div class="wall-layout"><div><div class="wall-grid">${lines}</div>
-    ${showThemes?`<div class="legend">${GAME.wall.map((g,i)=>`<div class="legend-item"><span class="legend-swatch group-${i}"></span><div><strong>${escapeHTML(g.title)}</strong><small>${escapeHTML(g.explanation||g.words.join(" · "))}</small></div></div>`).join("")}</div>
-      <div class="question-actions">
-        <span class="help">Wie viele Oberthemen waren richtig? Je richtigem Thema: ${WALL_THEME_POINTS} ${WALL_THEME_POINTS===1?"Punkt":"Punkte"}.</span>
-        <div class="actions">${Array.from({length:total+1},(_,n)=>actionButton(n+" richtig","grade-wall-themes","secondary",'data-count="'+n+'"')).join("")}</div>
-      </div>`:""}
-    </div><aside class="wall-side">
+    ${showThemes?`<div class="legend">${GAME.wall.map((g,i)=>`<div class="legend-item"><span class="legend-swatch group-${i}"></span><div><strong>${escapeHTML(g.title)}</strong><small>${escapeHTML(g.explanation||g.words.join(" · "))}</small></div></div>`).join("")}</div>`:""}
+    </div><div class="wall-sidebar"><aside class="wall-side">
       <p class="eyebrow">Verbleibende Zeit</p><div id="timer" class="timer ${time<=30?"urgent":""}">${formatTime(time)}</div>
       <div class="timer-track"><div id="timer-fill" class="timer-fill" style="width:${progressValue}%"></div></div>
       ${status?`<p class="wall-status">${status}</p>`:""}
       ${ended?`<p class="wall-status"><strong>${found*WALL_GROUP_POINTS} ${found*WALL_GROUP_POINTS===1?"Punkt":"Punkte"}</strong> für gefundene Gruppen</p>`:""}
       ${intro?actionButton("Wand aufdecken","begin-wall"):showThemes?"":showGroups?actionButton("Oberthemen auflösen","wall-themes"):ended?actionButton("Alle Gruppen zeigen","wall-solution"):''}
-    </aside></div>`;
+    </aside>${showThemes?`<section class="wall-score">
+      <p class="eyebrow">Punkte für Oberthemen</p>
+      <p class="wall-score-help">Wie viele waren richtig? Je Thema: ${WALL_THEME_POINTS} ${WALL_THEME_POINTS===1?"Punkt":"Punkte"}.</p>
+      <div class="wall-score-options">${Array.from({length:total+1},(_,n)=>actionButton(n+" richtig","grade-wall-themes","secondary",'data-count="'+n+'"')).join("")}</div>
+    </section>`:""}</div></div>`;
 }
 function showWallGroups(){
   if(state.page!=="wall"||!state.wallStopped||state.wallRevealed)return;
