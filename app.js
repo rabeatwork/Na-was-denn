@@ -4,6 +4,9 @@ const app = document.querySelector("#app");
 const nav = document.querySelector("#step-nav");
 const footer = document.querySelector("#footer-status");
 const STORE = "raetselabend-v1";
+// Optional overrides in raetsel.js: GAME.points.wallPerGroup / consonantPerWord.
+const WALL_GROUP_POINTS = GAME.points.wallPerGroup ?? 1;
+const CONSONANT_WORD_POINTS = GAME.points.consonantPerWord ?? 1;
 const MODES = ["connection","fourth","wall","consonants","finale"];
 const TITLES = {
   connection:"Was verbindet die 4 Begriffe?",
@@ -53,7 +56,7 @@ function newState(){
     done:{connection:[],fourth:[]}, active:0, revealed:1, locked:false, solution:false, consonantWordIndex:0,
     wallOrder:shuffle(GAME.wall.flatMap((group,g)=>group.words.map((word,w)=>({id:g+"-"+w,group:g,word})))),
     wallSelected:[],wallFound:[],wallDeadline:0,wallStopped:false,wallRemaining:GAME.wallSeconds,wallRevealed:false,
-    points:null, purchasedPositions:[],frequencyLetters:[], purchasedHints:0, guesses:{}, sentenceSolved:false, objectSolved:false
+    awards:{}, scoreMayBeIncomplete:false, points:null, purchasedPositions:[],frequencyLetters:[], purchasedHints:0, guesses:{}, sentenceSolved:false, objectSolved:false
   };
 }
 function loadState(){
@@ -67,6 +70,14 @@ function loadState(){
         if(old.page==="question"&&old.mode==="consonants"){
           old.locked=false;old.solution=false;old.revealed=1;
         }
+      }
+      // Older versions did not record individual right/wrong decisions.
+      // Keep the game playable and flag a potentially incomplete total.
+      if(!old.awards||typeof old.awards!=="object"||Array.isArray(old.awards)){
+        old.awards={};
+        old.scoreMayBeIncomplete=!!(old.done?.connection?.length||old.done?.fourth?.length||
+          (old.mode==="consonants"&&(old.active>0||old.consonantWordIndex>0))||
+          old.page==="score"||old.page==="finale");
       }
       return old;
     }
@@ -87,6 +98,29 @@ function actionButton(label,action,style="primary",extra="",disabled=false){
   return `<button type="button" class="button ${style}" data-action="${action}" ${disabled?"disabled":""} ${extra}>${label}</button>`;
 }
 function arrow(){return '<span class="arrow" aria-hidden="true">→</span>'}
+function gradeButtons(points){
+  return `<div class="actions">
+    ${actionButton("Falsch (+0)","grade-answer","secondary",'data-correct="false"')}
+    ${actionButton("Richtig (+"+points+")","grade-answer","primary",'data-correct="true"')}
+  </div>`;
+}
+function totalEarned(){
+  const judged=Object.values(state.awards).reduce((sum,points)=>sum+points,0);
+  // Only previously found groups count; showing the wall solution does not award points.
+  return judged+new Set(state.wallFound).size*WALL_GROUP_POINTS;
+}
+function gradeAnswer(correct){
+  if(state.page!=="question"||!state.solution)return;
+  const consonants=state.mode==="consonants";
+  if(!consonants&&state.mode!=="connection"&&state.mode!=="fourth")return;
+  const key=consonants?`consonants:${state.active}:${state.consonantWordIndex}`:`${state.mode}:${state.active}`;
+  if(Object.prototype.hasOwnProperty.call(state.awards,key))return;
+  const possible=consonants?CONSONANT_WORD_POINTS:GAME.points[state.mode][state.revealed-1];
+  state.awards[key]=correct?possible:0;
+  // Advance and save in the same step, so an answer cannot be scored twice.
+  if(consonants)nextConsonant();
+  else finishQuestion();
+}
 function progress(done,total,active=false){
   return `<div class="round-progress" aria-label="${done} von ${total} abgeschlossen">${Array.from({length:total},(_,i)=>`<span class="progress-dot ${i<done?'done':i===done&&active?'active':''}"></span>`).join("")}<span>${done} / ${total}</span></div>`;
 }
@@ -173,8 +207,8 @@ function renderQuestion(){
   </div>`;
   if(state.solution) {
     app.innerHTML+=`<div class="answer-panel"><p class="eyebrow">Auflösung</p><h2>${escapeHTML(q.answer)}</h2><p>${escapeHTML(q.explanation||"")}</p></div>
-    <div class="question-actions"><span class="help">Die beim Einloggen möglichen Punkte kannst du manuell notieren.</span>
-    ${actionButton("Zur Motivwahl "+arrow(),"finish-question")}</div>`;
+    <div class="question-actions"><span class="help">Bewerte die Antwort. Danach geht es zurück zur Motivwahl.</span>
+    ${gradeButtons(points)}</div>`;
   } else if(state.locked) {
     app.innerHTML+=`<div class="locked-panel"><div><strong>Antwort eingeloggt.</strong><p>Die Hinweise sind gesperrt. Die Lösung wird erst mit dem nächsten Klick sichtbar.</p></div>${actionButton("Auflösung zeigen","solution","primary")}</div>`;
   } else {
@@ -299,8 +333,8 @@ function renderConsonantQuestion(){
           return `<div class="clue ${current?'open ':''}${solved?'fourth-answer':'consonant'}" data-word-index="${i}"><span class="clue-word">${escapeHTML(solved?word:consonantWord(word))}</span></div>`;
         }).join("")}
       </div>
-      <div class="question-actions" style="justify-content:flex-end">
-        ${state.solution?actionButton(label+" "+arrow(),"consonant-next"):actionButton("Auflösung zeigen","consonant-solution")}
+      <div class="question-actions" ${state.solution?"":'style="justify-content:flex-end"'}>
+        ${state.solution?`<span class="help">Danach: ${escapeHTML(label)}.</span>${gradeButtons(CONSONANT_WORD_POINTS)}`:actionButton("Auflösung zeigen","consonant-solution")}
       </div>
     </section>`;
 }
@@ -324,8 +358,9 @@ function nextConsonant(){
 // ------- Finale -------
 function renderScore(){
   app.innerHTML=`<section class="score-layout"><p class="eyebrow">Alle vier Runden abgeschlossen</p><h1>Danke fürs Spielen!</h1>
-  <p>Jetzt wartet noch das letzte Geheimnis. Gib die erspielten Punkte ein: Sie werden im Finale zu deinem Guthaben für Hinweise.</p>
-  <form class="score-form" id="score-form"><label for="score-input">Siegpunkte</label><input id="score-input" type="number" inputmode="numeric" min="0" max="999" step="1" class="score-input" placeholder="0" required>
+  <p>Jetzt wartet noch das letzte Geheimnis. Deine erspielten Punkte sind vorausgefüllt. Du kannst die Summe bei Bedarf korrigieren.</p>
+  ${state.scoreMayBeIncomplete?'<p class="notice">Hinweis: Für Rätsel, die vor diesem Update gespielt wurden, fehlen möglicherweise Bewertungen. Bitte überprüfe den Punktestand.</p>':""}
+  <form class="score-form" id="score-form"><label for="score-input">Siegpunkte</label><input id="score-input" type="number" inputmode="numeric" min="0" max="999" step="1" class="score-input" value="${totalEarned()}" required>
   <button type="submit" class="button primary large">Zum Finale ${arrow()}</button></form></section>`;
 }
 function isShown(i){return initialMask[i]||state.purchasedPositions.includes(i)||state.sentenceSolved}
@@ -435,14 +470,13 @@ app.addEventListener("click",e=>{
     case "clue":nextClue();break;
     case "lock":if(!state.locked){state.locked=true;save();render()}break;
     case "solution":if(state.locked){state.solution=true;save();render()}break;
-    case "finish-question":finishQuestion();break;
+    case "grade-answer":gradeAnswer(button.dataset.correct==="true");break;
     case "next-mode":nextMode();break;
     case "begin-wall":beginWall();break;
     case "wall-tile":pickWall(button.dataset.id);break;
     case "wall-solution":if(state.wallStopped){state.wallRevealed=true;save();render()}break;
     case "next-consonants":startConsonants();break;
     case "consonant-solution":showConsonantSolution();break;
-    case "consonant-next":nextConsonant();break;
     case "buy":buy(button.dataset.kind);break;
     case "check-sentence":checkSentence();break;
     case "reveal-sentence":confirmAction("Satz gelöst?","Bestätige die richtige Lösung des Satzes. Alle fehlenden Buchstaben werden angezeigt, und die Tipps zum Gegenstand werden freigeschaltet. Deine verbleibenden Punkte bleiben erhalten.",()=>{state.sentenceSolved=true;save();render()});break;
