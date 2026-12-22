@@ -108,7 +108,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #a56d
 .wall-tile.blank{border-style:dashed;background:#eee5d9;color:#bcb0a0}
 .wall-tile.selected{background:#c3a387;color:#30251d;border:2px solid #99673d}
 .wall-tile.group-0,.legend-swatch.group-0{background:#bdd0b9;color:#253f2c;border-color:#829f80}
-.wall-tile.group-1,.legend-swatch.group-1{background:#dec0bc;color:#663e42;border-color:#b28c87}
+.wall-tile.group-1,.legend-swatch.group-1{background:#d2c7dc;color:#493b5e;border-color:#a99ab9}
 .wall-tile.group-2,.legend-swatch.group-2{background:#e5c28a;color:#684717;border-color:#c29958}
 .wall-tile.group-3,.legend-swatch.group-3{background:#c3ced7;color:#364f65;border-color:#99aeba}
 .wall-tile.shake{animation:shake .38s ease-in-out;background:#e6b7b0;border:1px solid #b4564a}

@@ -36,7 +36,7 @@ const GAME = {
   ],
   consonants: [
     { clues:["Hunger","Seuchen","Krieg","Unsterblichkeit"], answer:"Homo Deus", explanation:"Zentrale Themen des Buchs von Yuval Noah Harari." },
-    { clues:["Efeu","Mistel","Stechpalme","Waldkiefer"], answer:"Heimische immergrüne Pflanzen", explanation:"Sie bleiben auch im Winter grün." },
+    { clues:["Mistel","Stechpalme","Efeu","Waldkiefer"], answer:"Heimische immergrüne Pflanzen", explanation:"Sie bleiben auch im Winter grün." },
     { clues:["Petersilie","Dill","Koriander","Fenchel"], answer:"Doldenblütler", explanation:"Vier Gewürzpflanzen aus derselben Pflanzenfamilie." },
     { clues:["Offensichtlich","Attraktiv","Einfach","Befriedigend"], answer:"Atomic Habits", explanation:"Die vier Gesetze der Verhaltensänderung nach James Clear." }
   ],

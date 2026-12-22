@@ -111,7 +111,7 @@ function render(){
 }
 function renderWelcome(){
   app.innerHTML=`<section class="hero">
-    <div><p class="eyebrow">Das Knobelspiel</p><h1>Na,<br>was denn?<span class="brand-dot">?</span></h1>
+    <div><p class="eyebrow">Das Knobelspiel</p><h1>Na<span class="brand-dot">,</span><br>was denn<span class="brand-dot">?</span></h1>
     <p>Vier Knobelrunden. Ein letztes Geheimnis. Wie viele Hinweise brauchst du?</p>
     ${actionButton("Spiel starten "+arrow(),"start","primary large")}
     <div class="hero-rounds"><span>Verbindungen</span><span>Vierter Begriff</span><span>Die Wand</span><span>Konsonantenchaos</span></div></div>
@@ -274,15 +274,13 @@ function renderConsonantQuestion(){
   const q=GAME.consonants[state.active];
   const total=GAME.consonants.length;
   const wordIndex=Math.min(state.consonantWordIndex,q.clues.length-1);
-  const word=q.clues[wordIndex];
   const lastWord=wordIndex===q.clues.length-1;
   const lastCategory=state.active===total-1;
-  const masked=consonantWord(word);
   // Optional "category" field can override the existing answer as the category heading.
   const category=q.category||q.answer;
   const label=lastWord?(lastCategory?"Zum Finale":"Nächste Kategorie"):"Nächstes Wort";
   app.innerHTML=section(TITLES.consonants,"Ergänze die fehlenden Vokale.","","Runde 4")+
-    `<section class="consonant-round" style="max-width:860px;margin-inline:auto">
+    `<section class="consonant-round">
       <div class="section-header" style="align-items:center;margin-bottom:20px">
         <div>
           <p class="eyebrow" style="margin-bottom:7px">Kategorie ${state.active+1} von ${total}</p>
@@ -294,10 +292,12 @@ function renderConsonantQuestion(){
           <span>Wort ${wordIndex+1} / ${q.clues.length}</span>
         </div>
       </div>
-      <div class="clue open ${state.solution?'fourth-answer':'consonant'}" style="min-height:clamp(170px,24vw,280px)">
-        ${state.solution?`<p class="eyebrow" style="color:var(--olive-dark);margin-bottom:12px">Auflösung</p>`:""}
-        <span class="clue-word" style="font-size:clamp(25px,5vw,62px)">${escapeHTML(state.solution?word:masked)}</span>
-        ${state.solution?`<span class="clue-small">${escapeHTML(masked)}</span>`:""}
+      <div class="clue-grid" aria-label="Wörter dieser Kategorie">
+        ${q.clues.slice(0,wordIndex+1).map((word,i)=>{
+          const solved=i<wordIndex||(i===wordIndex&&state.solution);
+          const current=i===wordIndex;
+          return `<div class="clue ${current?'open ':''}${solved?'fourth-answer':'consonant'}" data-word-index="${i}"><span class="clue-word">${escapeHTML(solved?word:consonantWord(word))}</span></div>`;
+        }).join("")}
       </div>
       <div class="question-actions" style="justify-content:flex-end">
         ${state.solution?actionButton(label+" "+arrow(),"consonant-next"):actionButton("Auflösung zeigen","consonant-solution")}
