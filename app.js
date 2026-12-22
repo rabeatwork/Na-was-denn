@@ -140,6 +140,11 @@ function renderNav(){
   footer.textContent=state.page==="welcome"?"":"Spielstand wird lokal gespeichert.";
 }
 function render(){
+  const scrollY=window.scrollY;
+  const activeAction=document.activeElement instanceof HTMLElement
+    ?document.activeElement.closest("#app [data-action]")
+    :null;
+  const activeData=activeAction?{...activeAction.dataset}:null;
   renderNav();
   if(state.page==="welcome")renderWelcome();
   else if(state.page==="board")renderBoard();
@@ -148,6 +153,15 @@ function render(){
   else if(state.page==="wall")renderWall(false);
   else if(state.page==="score")renderScore();
   else if(state.page==="finale")renderFinale();
+  if(activeData){
+    const nextAction={lock:"solution",solution:"grade-answer","wall-solution":"wall-themes","wall-themes":"grade-wall-themes"}[activeData.action]||activeData.action;
+    const focusTarget=Array.from(app.querySelectorAll("[data-action]")).find(element=>
+      !element.disabled&&element.dataset.action===nextAction&&
+      (nextAction!==activeData.action||Object.entries(activeData).every(([key,value])=>key==="action"||element.dataset[key]===value))
+    );
+    focusTarget?.focus({preventScroll:true});
+  }
+  window.scrollTo({top:scrollY,behavior:"instant"});
 }
 function renderWelcome(){
   app.innerHTML=`<section class="hero">

@@ -80,7 +80,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #a56d
 .points-tag b{font-size:20px;font-family:var(--serif);font-weight:500;margin-right:3px}
 .clue-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .clue{min-width:0;min-height:190px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px 10px;border:1px solid #cfc0ac;background:var(--paper-light);border-radius:4px;box-shadow:0 5px 14px #604b3010;position:relative;transition:background .15s,transform .15s}
-.clue.open{animation:appear .32s ease-out}
 .clue.hidden{border:1px dashed #cbbbA8;background:#efe6d9;box-shadow:none;color:#b29e88;cursor:pointer}
 .clue.hidden:hover{background:#e9ddce}
 .clue.unavailable{cursor:default}
@@ -174,7 +173,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #a56d
 .dialog p{color:var(--muted);margin:16px 0 23px}
 .dialog .actions{justify-content:flex-end}
 @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-@keyframes appear{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes appear{from{opacity:.2}to{opacity:1}}
 @media(max-width:1050px){
   .step-nav{gap:10px}.step{font-size:11px}.dog-grid{gap:11px}.dog-caption{min-height:65px}.clue{min-height:155px}
   .wall-layout{grid-template-columns:minmax(0,1fr) 190px;gap:17px}.wall-side{padding:17px}.finale-layout{grid-template-columns:minmax(0,1fr) 260px;gap:15px}.final-shop{padding:17px}
