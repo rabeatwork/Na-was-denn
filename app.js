@@ -174,7 +174,8 @@ function renderWelcome(){
 }
 function dogPhoto(i,extra=""){
   const dog=GAME.dogs[i];
-  return `<span class="dog-photo ${extra}" style="background-position:${escapeHTML(dog.position)}" aria-hidden="true"></span>`;
+  const [x,y]=dog.position.split(" ").map(Number.parseFloat);
+  return `<span class="dog-photo ${extra}" style="--dog-left:${-2*x}%;--dog-top:${-y}%" aria-hidden="true"><img src="assets/hunde.jpeg" alt=""></span>`;
 }
 function renderBoard(){
   const {mode}=state;
