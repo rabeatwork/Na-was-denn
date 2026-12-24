@@ -1,7 +1,6 @@
 # Na, was denn?
 
-Ein vollständig statisches, deutschsprachiges Knobelspiel für GitHub Pages.
-Keine Installation, keine Bibliothek, kein Server und keine externen Bildquellen nötig.
+Ein vollständig statisches, deutschsprachiges Knobelspiel angelehnt an Only Connect und Sag's doch einfach.
 
 ## Spielen
 
@@ -9,14 +8,14 @@ Keine Installation, keine Bibliothek, kein Server und keine externen Bildquellen
 
 - Wähle in Runde 1 und 2 die Hundemotive. Mit **Nächster Hinweis** oder einem Klick auf ein verdecktes Feld zeigst du den jeweils nächsten Begriff.
 - **Antwort einloggen** sperrt die Hinweise und merkt sich die angezeigte mögliche Punktzahl. Die Antwort wird erst durch **Auflösung zeigen** sichtbar.
-- Die Punkte werden nicht automatisch verbucht. Notiere sie während des Spiels und gib die endgültige Summe vor dem Finale ein.
+- Bewerte die Antworten nach der Auflösung als richtig oder falsch; die Punkte werden automatisch erfasst. Bei der Wand gibst du zusätzlich an, wie viele Oberthemen du richtig hattest. Vor dem Finale wird dein Punktestand angezeigt und kann angepasst werden.
 - Die Wand startet ihre drei Minuten erst mit **Wand aufdecken**. Richtige Vierergruppen bleiben farbig markiert. Falsche Kombinationen wackeln kurz und werden deselektiert.
 - Im Finale kosten Buchstaben mit Häufigkeitsangabe 2 Punkte, Buchstaben mit Position 3 Punkte und Tipps 6 Punkte. Alle Käufe werden unmittelbar abgezogen. Frequenzen beziehen sich auf die noch verdeckten (nicht gekauften) Buchstaben; eingetippte Vermutungen werden dabei nicht berücksichtigt.
 - Der Spielstand wird im Browser lokal gespeichert. **Neu starten** setzt ihn nach Bestätigung zurück.
 
 ## Bilder und Antworten austauschen
 
-Im Ordner `assets/` liegen jeweils vier jpeg-Platzhalter für die beiden Bilderrätsel:
+Im Ordner `assets/` liegen jeweils vier JPEG-Bilder für die beiden Bilderrätsel:
 
 | Dateien | Runde |
 | --- | --- |
