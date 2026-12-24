@@ -34,19 +34,10 @@ Die Hundeporträts sind in einem gemeinsamen Bild `assets/hunde.jpeg` gespeicher
 - `assets/folge-1.jpeg`: „2022-04-20 Eisbären Berlin gegen Adler Mannheim (Deutsche Eishockey-Liga 2021-22, Playoff-Halbfinale) by Sandro Halank–124.jpg“, Sandro Halank, Wikimedia Commons, lizenziert unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); [Quelldatei](https://commons.wikimedia.org/wiki/File:2022-04-20_Eisb%C3%A4ren_Berlin_gegen_Adler_Mannheim_%28Deutsche_Eishockey-Liga_2021-22,_Playoff-Halbfinale%29_by_Sandro_Halank%E2%80%93124.jpg). Im Projekt verwendete Fassung: jpeg, 768 × 851 Pixel.
 - `assets/verbindung-3.jpeg`: „2022-03-29 Eisbären Berlin gegen Augsburger Panther (Deutsche Eishockey-Liga 2021-22) by Sandro Halank–092.jpg“, Sandro Halank, Wikimedia Commons, lizenziert unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); [Quelldatei](https://commons.wikimedia.org/wiki/File:2022-03-29_Eisb%C3%A4ren_Berlin_gegen_Augsburger_Panther_%28Deutsche_Eishockey-Liga_2021-22%29_by_Sandro_Halank%E2%80%93092.jpg). Im Projekt verwendete Fassung: jpeg, 822 × 768 Pixel.
 
-## GitHub Pages
-
-1. Erstelle ein Repository.
-2. Lade den Inhalt dieses Ordners (nicht nur `index.html`) in das Wurzelverzeichnis des Repositorys hoch: `index.html`, `style.css`, `raetsel.js`, `app.js`, `assets/` und `.nojekyll`.
-3. Aktiviere in **Settings → Pages** die Veröffentlichung vom gewünschten Branch (`main`) und Ordner `/ (root)`.
-4. Öffne anschließend die von GitHub bereitgestellte Seiten-URL.
-
-Hinweis: Bei einer statischen Website stehen die Rätselantworten im JavaScript-Quelltext. Wenn das Rätsel eine Überraschung sein soll, sollte die spielende Person vor dem Spiel weder die Website-Dateien noch den Quelltext einsehen. Die Veröffentlichung macht den Inhalt und bei einem öffentlichen Repository auch den Quelltext zugänglich.
-
 ## Dateien
 
 - `index.html`: Grundstruktur
 - `style.css`: responsives Design und Farben
-- `raetsel.js`: sämtliche Inhalte, Bilder und Einstellungen
+- `raetsel.js`: sämtliche Inhalte und Einstellungen
 - `app.js`: Abläufe, Timer, Zustände und das Finale
-- `assets/`: lokale Bilder
+- `assets/`: Bilder
